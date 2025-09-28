@@ -2,6 +2,7 @@ from datetime import datetime
 from app import db
 from passlib.hash import bcrypt
 
+
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
@@ -22,8 +23,10 @@ class Ticket(db.Model):
     title = db.Column(db.String(200), nullable=False)
     description = db.Column(db.Text, nullable=True)
     priority = db.Column(db.String(20), nullable=False, default="medium")
-    status = db.Column(db.String(30), nullable=False, default="open")
+    status = db.Column(db.String(20), nullable=False, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_at = db.Column(
+        db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+    )
 
     owner_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)

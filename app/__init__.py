@@ -7,6 +7,7 @@ import os
 db = SQLAlchemy()
 jwt = JWTManager()
 
+
 def create_app():
     load_dotenv()
     app = Flask(__name__)
@@ -23,7 +24,8 @@ def create_app():
     # Blueprints
     from app.routes.auth import auth_bp
     from app.routes.tickets import tickets_bp
+
     app.register_blueprint(auth_bp, url_prefix="/auth")
     app.register_blueprint(tickets_bp, url_prefix="/tickets")
-    
+
     return app

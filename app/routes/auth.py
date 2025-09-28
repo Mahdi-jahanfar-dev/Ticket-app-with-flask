@@ -6,6 +6,7 @@ from flask_jwt_extended import create_access_token
 
 auth_bp = Blueprint("auth", __name__)
 
+
 @auth_bp.route("/register", methods=["POST"])
 def register():
     data = request.get_json() or {}
@@ -15,7 +16,7 @@ def register():
 
     if not username or not password:
         return jsonify({"error": "username and password required"}), 400
-    
+
     if password != password_2:
         return jsonify({"error": "passwords do not match"}), 400
 
@@ -29,6 +30,7 @@ def register():
         return jsonify({"error": "username already exists"}), 400
 
     return jsonify({"msg": "user created", "username": user.username}), 201
+
 
 @auth_bp.route("/login", methods=["POST"])
 def login():

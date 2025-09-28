@@ -2,44 +2,51 @@ from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from app import db
 from app.models import Ticket
+from app.schemas.tickets_schema import TicketSchema
 
 tickets_bp = Blueprint("tickets", __name__)
 
 VALID_PRIORITIES = {"low", "medium", "high"}
-VALID_STATUSES = {"open", "in_progress", "closed"}
+VALID_STATUSES = {"closed", "in_progress", "open"}
+
 
 @tickets_bp.route("", methods=["POST"])
 @jwt_required()
 def create_ticket():
+
+    try:
+        schema = TicketSchema()
+        data = schema.load(request.get_json() or {})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+
     user_id = get_jwt_identity()
-    data = request.get_json() or {}
+
     title = data.get("title")
     description = data.get("description", "")
-    priority = (data.get("priority") or "medium").lower()
-    
+    priority = data.get("priority", "medium").lower()
+    status = data.get("status", "open")
+
     if not title:
         return jsonify({"error": "title is required"}), 400
     if priority not in VALID_PRIORITIES:
-        return jsonify({"error": f"priority must be one of {list(VALID_PRIORITIES)}"}), 400
+        return (
+            jsonify({"error": f"priority must be one of {list(VALID_PRIORITIES)}"}),
+            400,
+        )
 
     ticket = Ticket(
         title=title,
         description=description,
         priority=priority,
-        status="open",
-        owner_id=user_id
+        status=status,
+        owner_id=user_id,
     )
     db.session.add(ticket)
     db.session.commit()
 
-    return jsonify({
-        "id": ticket.id,
-        "title": ticket.title,
-        "description": ticket.description,
-        "priority": ticket.priority,
-        "status": ticket.status,
-        "created_at": ticket.created_at.isoformat()
-    }), 201
+    return schema.dump(ticket), 201
+
 
 @tickets_bp.route("", methods=["GET"])
 @jwt_required()
@@ -51,28 +58,36 @@ def list_tickets():
     q = Ticket.query.filter_by(owner_id=user_id)
     if status:
         if status not in VALID_STATUSES:
-            return jsonify({"error": f"status must be one of {list(VALID_STATUSES)}"}), 400
+            return (
+                jsonify({"error": f"status must be one of {list(VALID_STATUSES)}"}),
+                400,
+            )
         q = q.filter_by(status=status)
     if priority:
         if priority not in VALID_PRIORITIES:
-            return jsonify({"error": f"priority must be one of {list(VALID_PRIORITIES)}"}), 400
+            return (
+                jsonify({"error": f"priority must be one of {list(VALID_PRIORITIES)}"}),
+                400,
+            )
         q = q.filter_by(priority=priority)
 
     tickets = q.order_by(Ticket.created_at.desc()).all()
     result = []
     for t in tickets:
-        result.append({
-            "id": t.id,
-            "title": t.title,
-            "description": t.description,
-            "priority": t.priority,
-            "status": t.status,
-            "created_at": t.created_at.isoformat(),
-            "updated_at": t.updated_at.isoformat() if t.updated_at else None
-            
-        })
+        result.append(
+            {
+                "id": t.id,
+                "title": t.title,
+                "description": t.description,
+                "priority": t.priority,
+                "status": t.status,
+                "created_at": t.created_at.isoformat(),
+                "updated_at": t.updated_at.isoformat() if t.updated_at else None,
+            }
+        )
 
     return jsonify(result), 200
+
 
 @tickets_bp.route("/<int:ticket_id>", methods=["PATCH"])
 @jwt_required()
@@ -84,7 +99,12 @@ def update_ticket(ticket_id):
     if ticket.owner_id != int(user_id):
         return jsonify({"error": "forbidden"}), 403
 
-    data = request.get_json() or {}
+    try:
+        schema = TicketSchema(partial=True)
+        data = schema.load(request.get_json() or {})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+
     if "title" in data:
         ticket.title = data["title"]
     if "description" in data:
@@ -92,12 +112,18 @@ def update_ticket(ticket_id):
     if "priority" in data:
         p = data["priority"].lower()
         if p not in VALID_PRIORITIES:
-            return jsonify({"error": f"priority must be one of {list(VALID_PRIORITIES)}"}), 400
+            return (
+                jsonify({"error": f"priority must be one of {list(VALID_PRIORITIES)}"}),
+                400,
+            )
         ticket.priority = p
     if "status" in data:
         s = data["status"]
         if s not in VALID_STATUSES:
-            return jsonify({"error": f"status must be one of {list(VALID_STATUSES)}"}), 400
+            return (
+                jsonify({"error": f"status must be one of {list(VALID_STATUSES)}"}),
+                400,
+            )
         ticket.status = s
 
     db.session.commit()
