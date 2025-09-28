@@ -8,7 +8,7 @@ tickets_bp = Blueprint("tickets", __name__)
 VALID_PRIORITIES = {"low", "medium", "high"}
 VALID_STATUSES = {"open", "in_progress", "closed"}
 
-@tickets_bp.route("/create", methods=["POST"])
+@tickets_bp.route("", methods=["POST"])
 @jwt_required()
 def create_ticket():
     user_id = get_jwt_identity()
@@ -41,7 +41,7 @@ def create_ticket():
         "created_at": ticket.created_at.isoformat()
     }), 201
 
-@tickets_bp.route("/list", methods=["GET"])
+@tickets_bp.route("", methods=["GET"])
 @jwt_required()
 def list_tickets():
     user_id = get_jwt_identity()
