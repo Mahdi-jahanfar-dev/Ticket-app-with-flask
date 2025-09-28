@@ -34,7 +34,7 @@ ticket_query_model = tickets_ns.model(
 )
 
 
-@tickets_ns.route("/create")
+@tickets_ns.route("", methods=["POST"])
 class TicketCreate(Resource):
     @tickets_ns.doc("create_ticket")
     @tickets_ns.expect(ticket_model, validate=True)
@@ -50,7 +50,7 @@ class TicketCreate(Resource):
         return ticket, 201
 
 
-@tickets_ns.route("")
+@tickets_ns.route("", methods=["GET"])
 class TicketList(Resource):
     @tickets_ns.doc("list_tickets")
     @tickets_ns.expect(ticket_query_model, validate=False)

@@ -8,6 +8,7 @@ import os
 db = SQLAlchemy()
 jwt = JWTManager()
 
+
 def create_app():
     load_dotenv()
     app = Flask(__name__)
@@ -26,7 +27,8 @@ def create_app():
     # Blueprints
     from app.routes.auth import auth_ns
     from app.routes.tickets import tickets_ns
+
     api.add_namespace(auth_ns, path="/auth")
     api.add_namespace(tickets_ns, path="/tickets")
-    
+
     return app
