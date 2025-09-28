@@ -1,145 +1,110 @@
-from flask import Blueprint, request, jsonify
+from flask import request
 from flask_jwt_extended import jwt_required, get_jwt_identity
+from flask_restx import Api, Resource, fields, Namespace
 from app import db
 from app.models import Ticket
-from app.schemas.tickets_schema import TicketSchema
 
-tickets_bp = Blueprint("tickets", __name__)
+api = Api(title="Ticket API", version="1.0", description="Ticket operations")
+tickets_ns = Namespace("tickets", description="Ticket operations")
+api.add_namespace(tickets_ns)
 
 VALID_PRIORITIES = {"low", "medium", "high"}
 VALID_STATUSES = {"closed", "in_progress", "open"}
 
+ticket_model = tickets_ns.model(
+    "Ticket",
+    {
+        "id": fields.Integer(readOnly=True),
+        "title": fields.String(required=True, description="Ticket title"),
+        "description": fields.String(description="Ticket description"),
+        "priority": fields.String(description="Ticket priority"),
+        "status": fields.String(description="Ticket status"),
+        "created_at": fields.String(description="Creation datetime"),
+        "updated_at": fields.String(description="Last update datetime"),
+        "owner_id": fields.Integer(readOnly=True),
+    },
+)
 
-@tickets_bp.route("", methods=["POST"])
-@jwt_required()
-def create_ticket():
-
-    try:
-        schema = TicketSchema()
-        data = schema.load(request.get_json() or {})
-    except Exception as e:
-        return jsonify({"error": str(e)}), 400
-
-    user_id = get_jwt_identity()
-
-    title = data.get("title")
-    description = data.get("description", "")
-    priority = data.get("priority", "medium").lower()
-    status = data.get("status", "open")
-
-    if not title:
-        return jsonify({"error": "title is required"}), 400
-    if priority not in VALID_PRIORITIES:
-        return (
-            jsonify({"error": f"priority must be one of {list(VALID_PRIORITIES)}"}),
-            400,
-        )
-
-    ticket = Ticket(
-        title=title,
-        description=description,
-        priority=priority,
-        status=status,
-        owner_id=user_id,
-    )
-    db.session.add(ticket)
-    db.session.commit()
-
-    return schema.dump(ticket), 201
+ticket_query_model = tickets_ns.model(
+    "TicketQuery",
+    {
+        "status": fields.String(description="Filter by status"),
+        "priority": fields.String(description="Filter by priority"),
+    },
+)
 
 
-@tickets_bp.route("", methods=["GET"])
-@jwt_required()
-def list_tickets():
-    user_id = get_jwt_identity()
-    status = request.args.get("status")
-    priority = request.args.get("priority")
-
-    q = Ticket.query.filter_by(owner_id=user_id)
-    if status:
-        if status not in VALID_STATUSES:
-            return (
-                jsonify({"error": f"status must be one of {list(VALID_STATUSES)}"}),
-                400,
-            )
-        q = q.filter_by(status=status)
-    if priority:
-        if priority not in VALID_PRIORITIES:
-            return (
-                jsonify({"error": f"priority must be one of {list(VALID_PRIORITIES)}"}),
-                400,
-            )
-        q = q.filter_by(priority=priority)
-
-    tickets = q.order_by(Ticket.created_at.desc()).all()
-    result = []
-    for t in tickets:
-        result.append(
-            {
-                "id": t.id,
-                "title": t.title,
-                "description": t.description,
-                "priority": t.priority,
-                "status": t.status,
-                "created_at": t.created_at.isoformat(),
-                "updated_at": t.updated_at.isoformat() if t.updated_at else None,
-            }
-        )
-
-    return jsonify(result), 200
+@tickets_ns.route("/create")
+class TicketCreate(Resource):
+    @tickets_ns.doc("create_ticket")
+    @tickets_ns.expect(ticket_model, validate=True)
+    @tickets_ns.marshal_with(ticket_model, code=201)
+    @jwt_required()
+    def post(self):
+        """Create a new ticket"""
+        data = request.get_json()
+        user_id = get_jwt_identity()
+        ticket = Ticket(owner_id=user_id, **data)
+        db.session.add(ticket)
+        db.session.commit()
+        return ticket, 201
 
 
-@tickets_bp.route("/<int:ticket_id>", methods=["PATCH"])
-@jwt_required()
-def update_ticket(ticket_id):
-    user_id = get_jwt_identity()
-    ticket = Ticket.query.get(ticket_id)
-    if not ticket:
-        return jsonify({"error": "ticket not found"}), 404
-    if ticket.owner_id != int(user_id):
-        return jsonify({"error": "forbidden"}), 403
+@tickets_ns.route("")
+class TicketList(Resource):
+    @tickets_ns.doc("list_tickets")
+    @tickets_ns.expect(ticket_query_model, validate=False)
+    @tickets_ns.marshal_list_with(ticket_model)
+    @jwt_required()
+    def get(self):
+        """List tickets with optional filters"""
+        user_id = get_jwt_identity()
+        status = request.args.get("status")
+        priority = request.args.get("priority")
 
-    try:
-        schema = TicketSchema(partial=True)
-        data = schema.load(request.get_json() or {})
-    except Exception as e:
-        return jsonify({"error": str(e)}), 400
+        q = Ticket.query.filter_by(owner_id=user_id)
+        if status:
+            q = q.filter_by(status=status)
+        if priority:
+            q = q.filter_by(priority=priority)
 
-    if "title" in data:
-        ticket.title = data["title"]
-    if "description" in data:
-        ticket.description = data["description"]
-    if "priority" in data:
-        p = data["priority"].lower()
-        if p not in VALID_PRIORITIES:
-            return (
-                jsonify({"error": f"priority must be one of {list(VALID_PRIORITIES)}"}),
-                400,
-            )
-        ticket.priority = p
-    if "status" in data:
-        s = data["status"]
-        if s not in VALID_STATUSES:
-            return (
-                jsonify({"error": f"status must be one of {list(VALID_STATUSES)}"}),
-                400,
-            )
-        ticket.status = s
-
-    db.session.commit()
-    return jsonify({"msg": "ticket updated"}), 200
+        tickets = q.order_by(Ticket.created_at.desc()).all()
+        return tickets
 
 
-@tickets_bp.route("/<int:ticket_id>", methods=["DELETE"])
-@jwt_required()
-def delete_ticket(ticket_id):
-    user_id = get_jwt_identity()
-    ticket = Ticket.query.get(ticket_id)
-    if not ticket:
-        return jsonify({"error": "ticket not found"}), 404
-    if ticket.owner_id != int(user_id):
-        return jsonify({"error": "forbidden"}), 403
+@tickets_ns.route("/<int:ticket_id>")
+class TicketUpdateDelete(Resource):
+    @tickets_ns.doc("update_ticket")
+    @tickets_ns.expect(ticket_model, validate=False)
+    @tickets_ns.marshal_with(ticket_model)
+    @jwt_required()
+    def patch(self, ticket_id):
+        """Update a ticket partially"""
+        data = request.get_json()
+        user_id = get_jwt_identity()
+        ticket = Ticket.query.get(ticket_id)
+        if not ticket:
+            tickets_ns.abort(404, "Ticket not found")
+        if ticket.owner_id != int(user_id):
+            tickets_ns.abort(403, "Forbidden")
 
-    db.session.delete(ticket)
-    db.session.commit()
-    return jsonify({"msg": "ticket deleted"}), 200
+        for key, value in data.items():
+            setattr(ticket, key, value)
+
+        db.session.commit()
+        return ticket
+
+    @tickets_ns.doc("delete_ticket")
+    @jwt_required()
+    def delete(self, ticket_id):
+        """Delete a ticket"""
+        user_id = get_jwt_identity()
+        ticket = Ticket.query.get(ticket_id)
+        if not ticket:
+            tickets_ns.abort(404, "Ticket not found")
+        if ticket.owner_id != int(user_id):
+            tickets_ns.abort(403, "Forbidden")
+
+        db.session.delete(ticket)
+        db.session.commit()
+        return {"msg": "Ticket deleted"}, 200

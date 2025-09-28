@@ -8,3 +8,9 @@ class TicketSchema(Schema):
     priority = fields.Str(validate=validate.OneOf(["low", "medium", "high"]))
     status = fields.Str(validate=validate.OneOf(["closed", "in_progress", "open"]))
     created_at = fields.DateTime(dump_only=True)
+
+
+
+class TicketQuerySchema(Schema):
+    status = fields.Str(validate=validate.OneOf(["open", "in_progress", "closed"]))
+    priority = fields.Str(validate=validate.OneOf(["low", "medium", "high"]))
