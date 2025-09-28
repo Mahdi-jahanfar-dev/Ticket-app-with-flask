@@ -25,5 +25,5 @@ def create_app():
     from app.routes.tickets import tickets_bp
     app.register_blueprint(auth_bp, url_prefix="/auth")
     app.register_blueprint(tickets_bp, url_prefix="/tickets")
-
+    
     return app

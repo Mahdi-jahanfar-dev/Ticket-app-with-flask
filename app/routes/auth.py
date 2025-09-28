@@ -11,9 +11,13 @@ def register():
     data = request.get_json() or {}
     username = data.get("username")
     password = data.get("password")
+    password_2 = data.get("password_2")
 
     if not username or not password:
         return jsonify({"error": "username and password required"}), 400
+    
+    if password != password_2:
+        return jsonify({"error": "passwords do not match"}), 400
 
     user = User(username=username)
     user.set_password(password)
@@ -39,5 +43,5 @@ def login():
     if not user or not user.check_password(password):
         return jsonify({"error": "invalid credentials"}), 401
 
-    access_token = create_access_token(identity=user.id)
+    access_token = create_access_token(identity=str(user.id))
     return jsonify({"access_token": access_token}), 200
