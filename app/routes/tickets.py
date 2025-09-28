@@ -128,3 +128,18 @@ def update_ticket(ticket_id):
 
     db.session.commit()
     return jsonify({"msg": "ticket updated"}), 200
+
+
+@tickets_bp.route("/<int:ticket_id>", methods=["DELETE"])
+@jwt_required()
+def delete_ticket(ticket_id):
+    user_id = get_jwt_identity()
+    ticket = Ticket.query.get(ticket_id)
+    if not ticket:
+        return jsonify({"error": "ticket not found"}), 404
+    if ticket.owner_id != int(user_id):
+        return jsonify({"error": "forbidden"}), 403
+
+    db.session.delete(ticket)
+    db.session.commit()
+    return jsonify({"msg": "ticket deleted"}), 200
