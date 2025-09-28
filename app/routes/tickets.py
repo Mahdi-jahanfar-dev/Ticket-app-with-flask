@@ -69,6 +69,7 @@ def list_tickets():
             "status": t.status,
             "created_at": t.created_at.isoformat(),
             "updated_at": t.updated_at.isoformat() if t.updated_at else None
+            
         })
 
     return jsonify(result), 200
@@ -80,7 +81,7 @@ def update_ticket(ticket_id):
     ticket = Ticket.query.get(ticket_id)
     if not ticket:
         return jsonify({"error": "ticket not found"}), 404
-    if ticket.owner_id != user_id:
+    if ticket.owner_id != int(user_id):
         return jsonify({"error": "forbidden"}), 403
 
     data = request.get_json() or {}
