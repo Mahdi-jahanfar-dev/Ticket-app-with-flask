@@ -1,6 +1,7 @@
 version: "3.9"
 
 services:
+  # project container
   web:
     build: .
     container_name: ticketing_app
@@ -14,6 +15,7 @@ services:
     depends_on:
       - db
 
+  # postgres database container
   db:
     image: postgres:15
     container_name: ticketing_db

@@ -39,7 +39,7 @@ login_response_model = auth_ns.model(
     },
 )
 
-
+# user register route
 @auth_ns.route("/register")
 class Register(Resource):
     @auth_ns.expect(register_model)
@@ -68,6 +68,7 @@ class Register(Resource):
         return {"msg": "user created", "username": user.username}, 201
 
 
+# user login route
 @auth_ns.route("/login")
 class Login(Resource):
     @auth_ns.expect(login_model)

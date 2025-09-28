@@ -4,6 +4,7 @@ from flask_restx import Api, Resource, fields, Namespace
 from app import db
 from app.models import Ticket
 
+
 api = Api(title="Ticket API", version="1.0", description="Ticket operations")
 tickets_ns = Namespace("tickets", description="Ticket operations")
 api.add_namespace(tickets_ns)
@@ -34,6 +35,7 @@ ticket_query_model = tickets_ns.model(
 )
 
 
+# create ticket route
 @tickets_ns.route("", methods=["POST"])
 class TicketCreate(Resource):
     @tickets_ns.doc("create_ticket")
@@ -49,7 +51,7 @@ class TicketCreate(Resource):
         db.session.commit()
         return ticket, 201
 
-
+# list of tickets with filter route
 @tickets_ns.route("", methods=["GET"])
 class TicketList(Resource):
     @tickets_ns.doc("list_tickets")
@@ -71,8 +73,8 @@ class TicketList(Resource):
         tickets = q.order_by(Ticket.created_at.desc()).all()
         return tickets
 
-
-@tickets_ns.route("/<int:ticket_id>")
+# patch route
+@tickets_ns.route("/<int:ticket_id>", methods=["patch"])
 class TicketUpdateDelete(Resource):
     @tickets_ns.doc("update_ticket")
     @tickets_ns.expect(ticket_model, validate=False)
@@ -94,6 +96,7 @@ class TicketUpdateDelete(Resource):
         db.session.commit()
         return ticket
 
+# delete route
     @tickets_ns.doc("delete_ticket")
     @jwt_required()
     def delete(self, ticket_id):
