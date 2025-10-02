@@ -74,7 +74,7 @@ class TicketList(Resource):
         return tickets
 
 # patch route
-@tickets_ns.route("/<int:ticket_id>", methods=["patch"])
+@tickets_ns.route("/<int:ticket_id>", methods=["patch", "delete"])
 class TicketUpdateDelete(Resource):
     @tickets_ns.doc("update_ticket")
     @tickets_ns.expect(ticket_model, validate=False)
