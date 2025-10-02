@@ -51,6 +51,7 @@ class TicketCreate(Resource):
         db.session.commit()
         return ticket, 201
 
+
 # list of tickets with filter route
 @tickets_ns.route("", methods=["GET"])
 class TicketList(Resource):
@@ -72,6 +73,7 @@ class TicketList(Resource):
 
         tickets = q.order_by(Ticket.created_at.desc()).all()
         return tickets
+
 
 # patch route
 @tickets_ns.route("/<int:ticket_id>", methods=["patch", "delete"])
@@ -96,7 +98,7 @@ class TicketUpdateDelete(Resource):
         db.session.commit()
         return ticket
 
-# delete route
+    # delete route
     @tickets_ns.doc("delete_ticket")
     @jwt_required()
     def delete(self, ticket_id):

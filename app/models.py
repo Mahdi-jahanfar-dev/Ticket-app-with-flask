@@ -2,6 +2,7 @@ from datetime import datetime
 from app import db
 from passlib.hash import bcrypt
 
+
 # user db model
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -16,6 +17,7 @@ class User(db.Model):
 
     def check_password(self, password: str) -> bool:
         return bcrypt.verify(password, self.password_hash)
+
 
 # ticket db model
 class Ticket(db.Model):
